@@ -973,8 +973,7 @@ static int woal_cfg80211_subcmd_set_country_code(struct wiphy *wiphy,
 		type = nla_type(iter);
 		switch (type) {
 		case ATTR_COUNTRY_CODE:
-			strncpy(country, nla_data(iter),
-				MIN((int)sizeof(country) - 1, nla_len(iter)));
+			nla_strscpy(country, iter, sizeof(country));
 			break;
 		default:
 			PRINTM(MERROR, "Unknown type: %d\n", type);
@@ -1273,8 +1272,7 @@ static int woal_cfg80211_subcmd_start_logging(struct wiphy *wiphy,
 		type = nla_type(iter);
 		switch (type) {
 		case ATTR_WIFI_LOGGER_RING_ID:
-			strncpy(ring_name, nla_data(iter),
-				MIN(sizeof(ring_name) - 1, nla_len(iter)));
+			nla_strscpy(ring_name, iter, sizeof(ring_name));
 			break;
 		case ATTR_WIFI_LOGGER_VERBOSE_LEVEL:
 			log_level = nla_get_u32(iter);
@@ -1368,8 +1366,7 @@ static int woal_cfg80211_subcmd_get_ring_data(struct wiphy *wiphy,
 		type = nla_type(iter);
 		switch (type) {
 		case ATTR_WIFI_LOGGER_RING_ID:
-			strncpy(ring_name, nla_data(iter),
-				MIN(sizeof(ring_name) - 1, nla_len(iter)));
+			nla_strscpy(ring_name, iter, sizeof(ring_name));
 			break;
 		default:
 			PRINTM(MERROR, "Unknown type: %d\n", type);
