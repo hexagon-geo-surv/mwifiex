@@ -7825,8 +7825,7 @@ static int woal_priv_regrdwr(moal_private *priv, t_u8 *respbuf,
 		ret = -ENOMEM;
 		goto done;
 	}
-	strncpy(arguments, respbuf + header_len,
-		strlen(respbuf) * sizeof(char));
+	strscpy(arguments, respbuf + header_len, strlen(respbuf));
 	/* respbuf is already null-terminated by calling function and hence
 	 * arguments is also null-terminated
 	 */

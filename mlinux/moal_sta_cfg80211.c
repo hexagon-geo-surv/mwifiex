@@ -5494,10 +5494,9 @@ woal_cfg80211_reg_notifier(struct wiphy *wiphy,
 			if (handle->second_mac &&
 			    IS_CARDAW693(priv->phandle->card_type) &&
 			    wiphy->bands[IEEE80211_BAND_2GHZ]) {
-				strncpy(handle->ru_string,
+				strscpy(handle->ru_string,
 					"subband_ru_power_cfg_mac2_2G",
-					strlen("subband_ru_power_cfg_mac2_2G") +
-						1);
+					sizeof(handle->ru_string));
 				if (MLAN_STATUS_SUCCESS !=
 				    woal_dnld_ru_power_table(priv, country_code,
 							     MOAL_IOCTL_WAIT)) {
@@ -5510,10 +5509,9 @@ woal_cfg80211_reg_notifier(struct wiphy *wiphy,
 				 * tables */
 				memset(handle->ru_string, 0,
 				       sizeof(handle->ru_string));
-				strncpy(handle->ru_string,
+				strscpy(handle->ru_string,
 					"subband_ru_power_cfg_2G_5G",
-					strlen("subband_ru_power_cfg_2G_5G") +
-						1);
+					sizeof(handle->ru_string));
 				if (MLAN_STATUS_SUCCESS !=
 				    woal_dnld_ru_power_table(priv, country_code,
 							     MOAL_IOCTL_WAIT)) {
@@ -5526,9 +5524,9 @@ woal_cfg80211_reg_notifier(struct wiphy *wiphy,
 				/* Download the 6G RU power table */
 				memset(handle->ru_string, 0,
 				       sizeof(handle->ru_string));
-				strncpy(handle->ru_string,
+				strscpy(handle->ru_string,
 					"subband_ru_power_cfg_6G",
-					strlen("subband_ru_power_cfg_6G") + 1);
+					sizeof(handle->ru_string));
 				if (MLAN_STATUS_SUCCESS !=
 				    woal_dnld_ru_power_table(priv, country_code,
 							     MOAL_IOCTL_WAIT)) {
@@ -8224,8 +8222,8 @@ int woal_cfg80211_sched_scan_start(struct wiphy *wiphy, struct net_device *dev,
 		priv->scan_cfg.start_later = MTRUE;
 	for (i = 0; i < request->n_ssids; i++) {
 		ssid = &request->ssids[i];
-		strncpy(priv->scan_cfg.ssid_list[index].ssid, ssid->ssid,
-			ssid->ssid_len);
+		memcpy(priv->scan_cfg.ssid_list[index].ssid, ssid->ssid, ssid->ssid_len);
+		priv->scan_cfg.ssid_list[index].ssid[ssid->ssid_len] = '\0';
 		if (ssid->ssid_len) {
 			priv->scan_cfg.ssid_list[index].max_len = 0;
 			index++;
@@ -8243,8 +8241,8 @@ int woal_cfg80211_sched_scan_start(struct wiphy *wiphy, struct net_device *dev,
 				break;
 		}
 		if (j == request->n_ssids) {
-			strncpy(priv->scan_cfg.ssid_list[index].ssid,
-				match_ssid->ssid, match_ssid->ssid_len);
+			memcpy(priv->scan_cfg.ssid_list[i].ssid, ssid->ssid, ssid->ssid_len);
+			priv->scan_cfg.ssid_list[i].ssid[ssid->ssid_len] = '\0';
 			priv->scan_cfg.ssid_list[index].max_len =
 				match_ssid->ssid_len;
 			index++;
@@ -12923,14 +12921,14 @@ void woal_dnld_sta_6e_psd_table(moal_private *priv, t_u8 *resp_buf,
 	/* Indoor Mode */
 	case AP_MODE_IND: {
 		/* Copy the initial Reg power string */
-		strncpy(priv->phandle->mode_psd_string,
+		strscpy(priv->phandle->mode_psd_string,
 			"region_pwr_cfg_6G_PSD_",
 			strlen("region_pwr_cfg_6G_PSD_") + 1);
-		strncpy(priv->phandle->pwr_offset_string,
+		strscpy(priv->phandle->pwr_offset_string,
 			"region_pwr_offset_cfg_6G_PSD_",
-			strlen("region_pwr_offset_cfg_6G_PSD_") + 1);
-		strncpy(tmp, "subband_ru_power_cfg_6G_PSD_",
-			strlen("subband_ru_power_cfg_6G_PSD_") + 1);
+			sizeof(priv->phandle->pwr_offset_string));
+		strscpy(tmp, "subband_ru_power_cfg_6G_PSD_",
+			sizeof(tmp));
 		/* Prepare the 6E operation mode/psd based string */
 		switch (priv->phandle->dfs_region) {
 		case NXP_DFS_FCC: {
@@ -12974,14 +12972,14 @@ void woal_dnld_sta_6e_psd_table(moal_private *priv, t_u8 *resp_buf,
 	/* Standard Power Mode */
 	case AP_MODE_SP: {
 		/* Copy the initial Reg power string */
-		strncpy(priv->phandle->mode_psd_string,
+		strscpy(priv->phandle->mode_psd_string,
 			"region_pwr_cfg_6G_PSD_",
 			strlen("region_pwr_cfg_6G_PSD_") + 1);
-		strncpy(priv->phandle->pwr_offset_string,
+		strscpy(priv->phandle->pwr_offset_string,
 			"region_pwr_offset_cfg_6G_PSD_",
-			strlen("region_pwr_offset_cfg_6G_PSD_") + 1);
-		strncpy(tmp, "subband_ru_power_cfg_6G_PSD_",
-			strlen("subband_ru_power_cfg_6G_PSD_") + 1);
+			sizeof(priv->phandle->pwr_offset_string));
+		strscpy(tmp, "subband_ru_power_cfg_6G_PSD_",
+			sizeof(tmp));
 		/* Prepare the 6E operation mode/psd based string */
 		switch (priv->phandle->dfs_region) {
 		case NXP_DFS_FCC: {
@@ -13025,14 +13023,14 @@ void woal_dnld_sta_6e_psd_table(moal_private *priv, t_u8 *resp_buf,
 	/* Very Low Power Mode */
 	case AP_MODE_VLP: {
 		/* Copy the initial Reg power string */
-		strncpy(priv->phandle->mode_psd_string,
+		strscpy(priv->phandle->mode_psd_string,
 			"region_pwr_cfg_6G_PSD_",
 			strlen("region_pwr_cfg_6G_PSD_") + 1);
-		strncpy(priv->phandle->pwr_offset_string,
+		strscpy(priv->phandle->pwr_offset_string,
 			"region_pwr_offset_cfg_6G_PSD_",
-			strlen("region_pwr_offset_cfg_6G_PSD_") + 1);
-		strncpy(tmp, "subband_ru_power_cfg_6G_PSD_",
-			strlen("subband_ru_power_cfg_6G_PSD_") + 1);
+			sizeof(priv->phandle->pwr_offset_string));
+		strscpy(tmp, "subband_ru_power_cfg_6G_PSD_",
+			sizeof(tmp));
 		/* Prepare the 6E operation mode/psd based string */
 		switch (priv->phandle->dfs_region) {
 		case NXP_DFS_FCC: {
@@ -13100,8 +13098,8 @@ void woal_dnld_sta_6e_psd_table(moal_private *priv, t_u8 *resp_buf,
 	       sizeof(priv->phandle->pwr_offset_string));
 
 	/* Download the ex-AP mode specific PSD RU table */
-	strncpy(priv->phandle->ru_string, tmp,
-		sizeof(priv->phandle->ru_string) - 1);
+	strscpy(priv->phandle->ru_string, tmp,
+		sizeof(priv->phandle->ru_string));
 	if (MLAN_STATUS_SUCCESS !=
 	    woal_dnld_ru_power_table(priv, country_code, MOAL_NO_WAIT)) {
 		PRINTM(MERROR, "Failed to get RU power table\n");
@@ -13137,10 +13135,10 @@ mlan_status woal_dnld_default_6e_psd_table(moal_private *priv)
 	       sizeof(priv->phandle->pwr_offset_string));
 	memset(priv->phandle->ru_string, 0, sizeof(priv->phandle->ru_string));
 	/* Copy the initial Reg power string */
-	strncpy(priv->phandle->mode_psd_string, "region_pwr_cfg_6G",
-		strlen("region_pwr_cfg_6G") + 1);
-	strncpy(priv->phandle->pwr_offset_string, "region_pwr_offset_cfg_6G",
-		strlen("region_pwr_offset_cfg_6G") + 1);
+	strscpy(priv->phandle->mode_psd_string, "region_pwr_cfg_6G",
+		sizeof(priv->phandle->mode_psd_string));
+	strscpy(priv->phandle->pwr_offset_string, "region_pwr_offset_cfg_6G",
+		sizeof(priv->phandle->pwr_offset_string));
 
 	PRINTM(MMSG, "Opmode string = %s\n", priv->phandle->mode_psd_string);
 
@@ -13162,8 +13160,8 @@ mlan_status woal_dnld_default_6e_psd_table(moal_private *priv)
 	}
 	memset(priv->phandle->pwr_offset_string, 0,
 	       sizeof(priv->phandle->pwr_offset_string));
-	strncpy(priv->phandle->ru_string, "subband_ru_power_cfg_6G",
-		strlen("subband_ru_power_cfg_6G") + 1);
+	strscpy(priv->phandle->ru_string, "subband_ru_power_cfg_6G",
+		sizeof(priv->phandle->ru_string));
 
 	if (MLAN_STATUS_SUCCESS !=
 	    woal_dnld_ru_power_table(priv, country_code, MOAL_NO_WAIT)) {
