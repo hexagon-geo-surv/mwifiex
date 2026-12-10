@@ -266,7 +266,11 @@ woal_cfg80211_remain_on_channel(struct wiphy *wiphy,
 #if CFG80211_VERSION_CODE < KERNEL_VERSION(3, 8, 0)
 				enum nl80211_channel_type channel_type,
 #endif
-				unsigned int duration, u64 *cookie);
+				unsigned int duration, u64 *cookie
+#if CFG80211_VERSION_CODE >= KERNEL_VERSION(7, 2, 0)
+				, const u8 *rx_addr
+#endif
+);
 
 static int woal_cfg80211_cancel_remain_on_channel(struct wiphy *wiphy,
 #if CFG80211_VERSION_CODE >= KERNEL_VERSION(3, 6, 0)
@@ -7685,7 +7689,11 @@ woal_cfg80211_remain_on_channel(struct wiphy *wiphy, struct wireless_dev *wdev,
 #if CFG80211_VERSION_CODE < KERNEL_VERSION(3, 8, 0)
 				enum nl80211_channel_type channel_type,
 #endif
-				unsigned int duration, u64 *cookie)
+				unsigned int duration, u64 *cookie
+#if CFG80211_VERSION_CODE >= KERNEL_VERSION(7, 2, 0)
+                                , const u8 *rx_addr
+#endif
+)
 #else
 /**
  * @brief Make chip remain on channel
@@ -7703,7 +7711,8 @@ static int
 woal_cfg80211_remain_on_channel(struct wiphy *wiphy, struct net_device *dev,
 				struct ieee80211_channel *chan,
 				enum nl80211_channel_type channel_type,
-				unsigned int duration, u64 *cookie)
+				unsigned int duration, u64 *cookie
+)
 #endif
 {
 #if CFG80211_VERSION_CODE >= KERNEL_VERSION(3, 6, 0)
