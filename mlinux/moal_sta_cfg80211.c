@@ -266,7 +266,12 @@ woal_cfg80211_remain_on_channel(struct wiphy *wiphy,
 #if CFG80211_VERSION_CODE < KERNEL_VERSION(3, 8, 0)
 				enum nl80211_channel_type channel_type,
 #endif
-				unsigned int duration, u64 *cookie
+				unsigned int duration,
+#if CFG80211_VERSION_CODE >= KERNEL_VERSION(7, 3, 0)
+				u64 cookie
+#else
+				u64 *cookie
+#endif
 #if CFG80211_VERSION_CODE >= KERNEL_VERSION(7, 2, 0)
 				, const u8 *rx_addr
 #endif
@@ -7689,7 +7694,12 @@ woal_cfg80211_remain_on_channel(struct wiphy *wiphy, struct wireless_dev *wdev,
 #if CFG80211_VERSION_CODE < KERNEL_VERSION(3, 8, 0)
 				enum nl80211_channel_type channel_type,
 #endif
-				unsigned int duration, u64 *cookie
+				unsigned int duration,
+#if CFG80211_VERSION_CODE >= KERNEL_VERSION(7, 3, 0)
+				u64 cookie
+#else
+				u64 *cookie
+#endif
 #if CFG80211_VERSION_CODE >= KERNEL_VERSION(7, 2, 0)
                                 , const u8 *rx_addr
 #endif
@@ -7782,16 +7792,18 @@ woal_cfg80211_remain_on_channel(struct wiphy *wiphy, struct net_device *dev,
 	/* we need update the value cookie */
 #if LINUX_VERSION_CODE < KERNEL_VERSION(3, 8, 0)
 	*cookie = (u64)random32() | 1;
-#else
-#if LINUX_VERSION_CODE < KERNEL_VERSION(6, 1, 0)
+#elif LINUX_VERSION_CODE < KERNEL_VERSION(6, 1, 0)
 	*cookie = (u64)prandom_u32() | 1;
-#else
+#elif LINUX_VERSION_CODE < KERNEL_VERSION(7, 3, 0)
 	*cookie = (u64)get_random_u32() | 1;
-#endif
 #endif
 	priv->phandle->remain_on_channel = MTRUE;
 	priv->phandle->remain_bss_index = priv->bss_index;
+#if CFG80211_VERSION_CODE >= KERNEL_VERSION(7, 3, 0)
+	priv->phandle->cookie = cookie;
+#else
 	priv->phandle->cookie = *cookie;
+#endif
 #if CFG80211_VERSION_CODE < KERNEL_VERSION(3, 8, 0)
 	priv->phandle->channel_type = channel_type;
 #endif
@@ -7812,7 +7824,12 @@ woal_cfg80211_remain_on_channel(struct wiphy *wiphy, struct net_device *dev,
 #else
 		priv->wdev,
 #endif
-		*cookie, chan,
+#if CFG80211_VERSION_CODE >= KERNEL_VERSION(7, 3, 0)
+		cookie,
+#else
+		*cookie,
+#endif
+		chan,
 #if CFG80211_VERSION_CODE < KERNEL_VERSION(3, 8, 0)
 		channel_type,
 #endif
