@@ -12562,14 +12562,22 @@ void woal_create_dump_dir(moal_handle *phandle, char *dir_buf, int buf_size)
 	memset(dir_buf, 0, buf_size);
 	snprintf(dir_buf, MAX_BUF_LEN, "%s%u", "/data/dump_", sec);
 
+#if LINUX_VERSION_CODE < KERNEL_VERSION(6, 18, 0)
 	dentry = kern_path_create(AT_FDCWD, dir_buf, &path, 1);
+#else
+	dentry = start_creating_path(AT_FDCWD, dir_buf, &path, 1);
+#endif
 	if (IS_ERR(dentry)) {
 		PRINTM(MERROR,
 		       "Create directory %s error, try create dir in /var",
 		       dir_buf);
 		memset(dir_buf, 0, buf_size);
 		snprintf(dir_buf, MAX_BUF_LEN, "%s%u", "/var/dump_", sec);
+#if LINUX_VERSION_CODE < KERNEL_VERSION(6, 18, 0)
 		dentry = kern_path_create(AT_FDCWD, dir_buf, &path, 1);
+#else
+		dentry = start_creating_path(AT_FDCWD, dir_buf, &path, 1);
+#endif
 	}
 	if (IS_ERR(dentry)) {
 		PRINTM(MERROR, "Create directory %s error, use default folder",
@@ -12585,8 +12593,10 @@ void woal_create_dump_dir(moal_handle *phandle, char *dir_buf, int buf_size)
 #endif
 #if LINUX_VERSION_CODE < KERNEL_VERSION(3, 6, 0)
 	mutex_unlock(&path.dentry->d_inode->i_mutex);
-#else
+#elif LINUX_VERSION_CODE < KERNEL_VERSION(6, 18, 0)
 	done_path_create(&path, dentry);
+#else
+	end_creating_path(&path, dentry);
 #endif
 
 	if (ret < 0) {
