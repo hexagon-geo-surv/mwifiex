@@ -11178,6 +11178,7 @@ done:
 	return ret;
 }
 
+#if CFG80211_VERSION_CODE < KERNEL_VERSION(7, 3, 0)
 /**
  *  @brief This function is probe client handle.
  *
@@ -11197,6 +11198,27 @@ static int woal_cfg80211_probe_client(struct wiphy *wiphy,
 {
 	return -1;
 }
+#else
+/**
+ *  @brief This function is probe peer handle.
+ *
+ *  @param wiphy       A pointer to wiphy.
+ *
+ *  @param dev         A pointer to net_device
+ *
+ *  @param peer        A pointer to peer
+ *
+ *  @param cookie      A cookie value
+ *
+ *  @return            0 -- success, otherwise fail
+ */
+static int woal_cfg80211_probe_peer(struct wiphy *wiphy,
+				    struct net_device *dev,
+				    const u8 *peer, u64 cookie)
+{
+	return -1;
+}
+#endif
 #endif
 
 /**
@@ -11832,7 +11854,11 @@ mlan_status woal_register_cfg80211(moal_private *priv)
 		woal_cfg80211_ops.disconnect = NULL;
 		woal_cfg80211_ops.connect = NULL;
 #ifdef UAP_SUPPORT
+#if CFG80211_VERSION_CODE < KERNEL_VERSION(7, 3, 0)
 		woal_cfg80211_ops.probe_client = woal_cfg80211_probe_client;
+#else
+		woal_cfg80211_ops.probe_peer = woal_cfg80211_probe_peer;
+#endif
 #endif
 	}
 #endif
