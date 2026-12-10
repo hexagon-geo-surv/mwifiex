@@ -9275,6 +9275,7 @@ static int woal_construct_tdls_action_frame(moal_private *priv,
 	mlan_ds_misc_tdls_ies *tdls_ies = NULL;
 	mlan_bss_info bss_info;
 	enum ieee80211_band band;
+	unsigned int extra;
 	IEEEtypes_Generic_t *pSupp_chan = NULL, *pRegulatory_class = NULL;
 
 	int ret = 0;
@@ -9315,6 +9316,11 @@ static int woal_construct_tdls_action_frame(moal_private *priv,
 
 	switch (action_code) {
 	case WLAN_PUB_ACTION_TDLS_DISCOVER_RES:
+#if CFG80211_VERSION_CODE < KERNEL_VERSION(7, 1, 0)
+		extra = 1 + sizeof(mgmt->u.action.u.tdls_discover_resp);
+#else
+		extra = IEEE80211_MIN_ACTION_SIZE(tdls_discover_resp) - 24;
+#endif
 		if (woal_tdls_get_ies(priv, peer, tdls_ies,
 				      TDLS_IE_FLAGS_EXTCAP |
 					      TDLS_IE_FLAGS_SUPP_CS_IE)) {
@@ -9325,16 +9331,19 @@ static int woal_construct_tdls_action_frame(moal_private *priv,
 			LEAVE();
 			return -EFAULT;
 		}
-		skb_put(skb, 1 + sizeof(mgmt->u.action.u.tdls_discover_resp));
+		skb_put(skb, extra);
 		mgmt->u.action.category = WLAN_CATEGORY_PUBLIC;
-		mgmt->u.action.u.tdls_discover_resp.action_code =
-			WLAN_PUB_ACTION_TDLS_DISCOVER_RES;
+#if CFG80211_VERSION_CODE < KERNEL_VERSION(7, 1, 0)
+		mgmt->u.action.u.tdls_discover_resp.action_code = WLAN_PUB_ACTION_TDLS_DISCOVER_RES;
 		mgmt->u.action.u.tdls_discover_resp.dialog_token = dialog_token;
-		mgmt->u.action.u.tdls_discover_resp.capability =
-			cpu_to_le16(capability);
+		mgmt->u.action.u.tdls_discover_resp.capability = cpu_to_le16(capability);
+#else
+		mgmt->u.action.action_code = WLAN_PUB_ACTION_TDLS_DISCOVER_RES;
+		mgmt->u.action.tdls_discover_resp.dialog_token = dialog_token;
+		mgmt->u.action.tdls_discover_resp.capability = cpu_to_le16(capability);
+#endif
 		/* move back for addr4 */
-		memmove(pos + ETH_ALEN, &mgmt->u.action,
-			1 + sizeof(mgmt->u.action.u.tdls_discover_resp));
+		memmove(pos + ETH_ALEN, &mgmt->u.action, extra);
 		/** init address 4 */
 		moal_memcpy_ext(priv->phandle, pos, addr, ETH_ALEN, ETH_ALEN);
 
