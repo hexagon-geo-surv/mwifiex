@@ -176,7 +176,11 @@ static int woal_cfg80211_disconnect(struct wiphy *wiphy, struct net_device *dev,
 				    t_u16 reason_code);
 
 static int woal_cfg80211_get_station(struct wiphy *wiphy,
-				     struct net_device *dev,
+#if CFG80211_VERSION_CODE < KERNEL_VERSION(7, 1, 0)
+struct net_device *dev,
+#else
+struct wireless_dev *wdev,
+#endif
 #if CFG80211_VERSION_CODE >= KERNEL_VERSION(3, 16, 0)
 				     const u8 *mac,
 #else
@@ -185,7 +189,12 @@ static int woal_cfg80211_get_station(struct wiphy *wiphy,
 				     struct station_info *sinfo);
 
 static int woal_cfg80211_dump_station(struct wiphy *wiphy,
-				      struct net_device *dev, int idx,
+#if CFG80211_VERSION_CODE < KERNEL_VERSION(7, 1, 0)
+struct net_device *dev,
+#else
+struct wireless_dev *wdev,
+#endif
+				      int idx,
 				      t_u8 *mac, struct station_info *sinfo);
 
 static int woal_cfg80211_dump_survey(struct wiphy *wiphy,
@@ -335,7 +344,11 @@ void woal_cfg80211_tdls_cancel_channel_switch(struct wiphy *wiphy,
 #endif
 #if CFG80211_VERSION_CODE >= KERNEL_VERSION(3, 2, 0)
 static int woal_cfg80211_change_station(struct wiphy *wiphy,
-					struct net_device *dev,
+#if CFG80211_VERSION_CODE < KERNEL_VERSION(7, 1, 0)
+struct net_device *dev,
+#else
+struct wireless_dev *wdev,
+#endif
 #if CFG80211_VERSION_CODE >= KERNEL_VERSION(3, 16, 0)
 					const u8 *mac,
 #else
@@ -359,7 +372,12 @@ static int woal_cfg80211_authenticate(struct wiphy *wiphy,
 static int woal_cfg80211_associate(struct wiphy *wiphy, struct net_device *dev,
 				   struct cfg80211_assoc_request *req);
 #ifdef UAP_SUPPORT
-int woal_cfg80211_uap_add_station(struct wiphy *wiphy, struct net_device *dev,
+int woal_cfg80211_uap_add_station(struct wiphy *wiphy,
+#if CFG80211_VERSION_CODE < KERNEL_VERSION(7, 1, 0)
+struct net_device *dev,
+#else
+struct wireless_dev *wdev,
+#endif
 #if CFG80211_VERSION_CODE >= KERNEL_VERSION(3, 16, 0)
 				  const u8 *mac,
 #else
@@ -372,7 +390,11 @@ int woal_cfg80211_uap_add_station(struct wiphy *wiphy, struct net_device *dev,
 #if CFG80211_VERSION_CODE >= KERNEL_VERSION(3, 2, 0)
 #ifdef UAP_SUPPORT
 static int woal_cfg80211_add_station(struct wiphy *wiphy,
-				     struct net_device *dev,
+#if CFG80211_VERSION_CODE < KERNEL_VERSION(7, 1, 0)
+struct net_device *dev,
+#else
+struct wireless_dev *wdev,
+#endif
 #if CFG80211_VERSION_CODE >= KERNEL_VERSION(3, 16, 0)
 				     const u8 *mac,
 #else
@@ -6926,7 +6948,11 @@ static int woal_cfg80211_disassociate(struct wiphy *wiphy,
  * @return                0 -- success, otherwise fail
  */
 static int woal_cfg80211_get_station(struct wiphy *wiphy,
-				     struct net_device *dev,
+#if CFG80211_VERSION_CODE < KERNEL_VERSION(7, 1, 0)
+struct net_device *dev,
+#else
+struct wireless_dev *wdev,
+#endif
 #if CFG80211_VERSION_CODE >= KERNEL_VERSION(3, 16, 0)
 				     const u8 *mac,
 #else
@@ -6934,6 +6960,9 @@ static int woal_cfg80211_get_station(struct wiphy *wiphy,
 #endif
 				     struct station_info *sinfo)
 {
+#if CFG80211_VERSION_CODE >= KERNEL_VERSION(7, 1, 0)
+	struct net_device *dev = wdev->netdev;
+#endif
 	mlan_status ret = MLAN_STATUS_SUCCESS;
 	moal_private *priv = (moal_private *)woal_get_netdev_priv(dev);
 
@@ -6942,7 +6971,11 @@ static int woal_cfg80211_get_station(struct wiphy *wiphy,
 #ifdef UAP_CFG80211
 	if (GET_BSS_ROLE(priv) == MLAN_BSS_ROLE_UAP) {
 		LEAVE();
+#if CFG80211_VERSION_CODE < KERNEL_VERSION(7, 1, 0)
 		return woal_uap_cfg80211_get_station(wiphy, dev, mac, sinfo);
+#else
+		return woal_uap_cfg80211_get_station(wiphy, wdev, mac, sinfo);
+#endif
 	}
 #endif
 	if (priv->media_connected == MFALSE) {
@@ -6975,9 +7008,17 @@ static int woal_cfg80211_get_station(struct wiphy *wiphy,
  * @return                0 -- success, otherwise fail
  */
 static int woal_cfg80211_dump_station(struct wiphy *wiphy,
-				      struct net_device *dev, int idx,
+#if CFG80211_VERSION_CODE < KERNEL_VERSION(7, 1, 0)
+struct net_device *dev,
+#else
+struct wireless_dev *wdev,
+#endif
+				      int idx,
 				      t_u8 *mac, struct station_info *sinfo)
 {
+#if CFG80211_VERSION_CODE >= KERNEL_VERSION(7, 1, 0)
+	struct net_device *dev = wdev->netdev;
+#endif
 	mlan_status ret = MLAN_STATUS_SUCCESS;
 	moal_private *priv = (moal_private *)woal_get_netdev_priv(dev);
 
@@ -10094,7 +10135,11 @@ done:
  * @return                      0 -- success, otherwise fail
  */
 static int woal_cfg80211_change_station(struct wiphy *wiphy,
-					struct net_device *dev,
+#if CFG80211_VERSION_CODE < KERNEL_VERSION(7, 1, 0)
+struct net_device *dev,
+#else
+struct wireless_dev *wdev,
+#endif
 #if CFG80211_VERSION_CODE >= KERNEL_VERSION(3, 16, 0)
 					const u8 *mac,
 #else
@@ -10102,6 +10147,9 @@ static int woal_cfg80211_change_station(struct wiphy *wiphy,
 #endif
 					struct station_parameters *params)
 {
+#if CFG80211_VERSION_CODE >= KERNEL_VERSION(7, 1, 0)
+	struct net_device *dev = wdev->netdev;
+#endif
 	int ret = 0;
 #ifdef UAP_SUPPORT
 	moal_private *priv = (moal_private *)woal_get_netdev_priv(dev);
@@ -10158,7 +10206,11 @@ static int woal_cfg80211_change_station(struct wiphy *wiphy,
  * @return                  	0 -- success, otherwise fail
  */
 static int woal_cfg80211_add_station(struct wiphy *wiphy,
-				     struct net_device *dev,
+#if CFG80211_VERSION_CODE < KERNEL_VERSION(7, 1, 0)
+struct net_device *dev,
+#else
+struct wireless_dev *wdev,
+#endif
 #if CFG80211_VERSION_CODE >= KERNEL_VERSION(3, 16, 0)
 				     const u8 *mac,
 #else
@@ -10166,6 +10218,9 @@ static int woal_cfg80211_add_station(struct wiphy *wiphy,
 #endif
 				     struct station_parameters *params)
 {
+#if CFG80211_VERSION_CODE >= KERNEL_VERSION(7, 1, 0)
+	struct net_device *dev = wdev->netdev;
+#endif
 	moal_private *priv = (moal_private *)woal_get_netdev_priv(dev);
 	int ret = 0;
 	station_node *sta_node = NULL;
@@ -10191,7 +10246,11 @@ static int woal_cfg80211_add_station(struct wiphy *wiphy,
 		/** AID should start from 1 to MAX_STA_COUNT */
 		priv->vlan_sta_list[(params->aid - 1) % MAX_STA_COUNT] =
 			sta_node;
+#if CFG80211_VERSION_CODE < KERNEL_VERSION(7, 1, 0)
 		ret = woal_cfg80211_uap_add_station(wiphy, dev, mac, params);
+#else
+		ret = woal_cfg80211_uap_add_station(wiphy, wdev, mac, params);
+#endif
 		LEAVE();
 		return ret;
 	}
@@ -10852,7 +10911,12 @@ done:
  *
  * @return                  	0 -- success, otherwise fail
  */
-int woal_cfg80211_uap_add_station(struct wiphy *wiphy, struct net_device *dev,
+int woal_cfg80211_uap_add_station(struct wiphy *wiphy,
+#if CFG80211_VERSION_CODE < KERNEL_VERSION(7, 1, 0)
+struct net_device *dev,
+#else
+struct wireless_dev *wdev,
+#endif
 #if CFG80211_VERSION_CODE >= KERNEL_VERSION(3, 16, 0)
 				  const u8 *mac,
 #else
@@ -10860,6 +10924,9 @@ int woal_cfg80211_uap_add_station(struct wiphy *wiphy, struct net_device *dev,
 #endif
 				  struct station_parameters *params)
 {
+#if CFG80211_VERSION_CODE >= KERNEL_VERSION(7, 1, 0)
+	struct net_device *dev = wdev->netdev;
+#endif
 	moal_private *priv = (moal_private *)woal_get_netdev_priv(dev);
 	mlan_ioctl_req *req = NULL;
 	t_u32 req_len = 0;
@@ -11177,7 +11244,11 @@ int woal_cfg80211_uap_add_station(struct wiphy *wiphy, struct net_device *dev,
 		struct station_info *sinfo = NULL;
 		sinfo = kzalloc(sizeof(struct station_info), GFP_KERNEL);
 		if (sinfo) {
+#if CFG80211_VERSION_CODE < KERNEL_VERSION(7, 1, 0)
 			cfg80211_new_sta(dev, mac, sinfo, GFP_KERNEL);
+#else
+			cfg80211_new_sta(wdev, mac, sinfo, GFP_KERNEL);
+#endif
 			kfree(sinfo);
 		}
 	}
