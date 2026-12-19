@@ -274,7 +274,11 @@ woal_cfg80211_remain_on_channel(struct wiphy *wiphy,
 #if CFG80211_VERSION_CODE < KERNEL_VERSION(3, 8, 0)
 				enum nl80211_channel_type channel_type,
 #endif
+#if CFG80211_VERSION_CODE >= KERNEL_VERSION(7, 2, 0)
+				unsigned int duration, u64 cookie
+#else
 				unsigned int duration, u64 *cookie
+#endif
 #if (defined(ANDROID_SDK_VERSION) && (ANDROID_SDK_VERSION >= 36) &&            \
      (CFG80211_VERSION_CODE >= KERNEL_VERSION(6, 18, 21))) ||                  \
 	(CFG80211_VERSION_CODE >= KERNEL_VERSION(7, 1, 0))
@@ -5490,10 +5494,9 @@ woal_cfg80211_reg_notifier(struct wiphy *wiphy,
 			if (handle->second_mac &&
 			    IS_CARDAW693(priv->phandle->card_type) &&
 			    wiphy->bands[IEEE80211_BAND_2GHZ]) {
-				moal_strncpy(handle->ru_string,
+				strscpy(handle->ru_string,
 					"subband_ru_power_cfg_mac2_2G",
-					strlen("subband_ru_power_cfg_mac2_2G") +
-						1);
+					sizeof(handle->ru_string));
 				if (MLAN_STATUS_SUCCESS !=
 				    woal_dnld_ru_power_table(priv, country_code,
 							     MOAL_IOCTL_WAIT)) {
@@ -5506,10 +5509,9 @@ woal_cfg80211_reg_notifier(struct wiphy *wiphy,
 				 * tables */
 				memset(handle->ru_string, 0,
 				       sizeof(handle->ru_string));
-				moal_strncpy(handle->ru_string,
+				strscpy(handle->ru_string,
 					"subband_ru_power_cfg_2G_5G",
-					strlen("subband_ru_power_cfg_2G_5G") +
-						1);
+					sizeof(handle->ru_string));
 				if (MLAN_STATUS_SUCCESS !=
 				    woal_dnld_ru_power_table(priv, country_code,
 							     MOAL_IOCTL_WAIT)) {
@@ -5522,9 +5524,9 @@ woal_cfg80211_reg_notifier(struct wiphy *wiphy,
 				/* Download the 6G RU power table */
 				memset(handle->ru_string, 0,
 				       sizeof(handle->ru_string));
-				moal_strncpy(handle->ru_string,
+				strscpy(handle->ru_string,
 					"subband_ru_power_cfg_6G",
-					strlen("subband_ru_power_cfg_6G") + 1);
+					sizeof(handle->ru_string));
 				if (MLAN_STATUS_SUCCESS !=
 				    woal_dnld_ru_power_table(priv, country_code,
 							     MOAL_IOCTL_WAIT)) {
@@ -7938,7 +7940,11 @@ woal_cfg80211_remain_on_channel(struct wiphy *wiphy, struct wireless_dev *wdev,
 #if CFG80211_VERSION_CODE < KERNEL_VERSION(3, 8, 0)
 				enum nl80211_channel_type channel_type,
 #endif
+#if CFG80211_VERSION_CODE >= KERNEL_VERSION(7, 2, 0)
+				unsigned int duration, u64 cookie
+#else
 				unsigned int duration, u64 *cookie
+#endif
 #if (defined(ANDROID_SDK_VERSION) && (ANDROID_SDK_VERSION >= 36) &&            \
      (CFG80211_VERSION_CODE >= KERNEL_VERSION(6, 18, 21))) ||                  \
 	(CFG80211_VERSION_CODE >= KERNEL_VERSION(7, 1, 0))
@@ -7979,10 +7985,15 @@ woal_cfg80211_remain_on_channel(struct wiphy *wiphy, struct net_device *dev,
 	int ret = 0;
 	t_u8 status = 1;
 	moal_private *remain_priv = NULL;
+#if CFG80211_VERSION_CODE >= KERNEL_VERSION(7, 2, 0)
+	u64 *cookie_ptr = &cookie;
+#else
+	u64 *cookie_ptr = cookie;
+#endif
 
 	ENTER();
 
-	if (!chan || !cookie) {
+	if (!chan || !cookie_ptr) {
 		PRINTM(MERROR, "Invalid parameter for remain on channel\n");
 		ret = -EFAULT;
 		goto done;
@@ -8036,18 +8047,18 @@ woal_cfg80211_remain_on_channel(struct wiphy *wiphy, struct net_device *dev,
 
 	/* remain on channel operation success */
 	/* we need update the value cookie */
-#if LINUX_VERSION_CODE < KERNEL_VERSION(3, 8, 0)
-	*cookie = (u64)random32() | 1;
+#if CFG80211_VERSION_CODE >= KERNEL_VERSION(7, 2, 0)
+	/* cfg80211 pre-assigns the cookie since v7.2; do not overwrite it. */
+#elif LINUX_VERSION_CODE < KERNEL_VERSION(3, 8, 0)
+	*cookie_ptr = (u64)random32() | 1;
+#elif LINUX_VERSION_CODE < KERNEL_VERSION(6, 1, 0)
+	*cookie_ptr = (u64)prandom_u32() | 1;
 #else
-#if LINUX_VERSION_CODE < KERNEL_VERSION(6, 1, 0)
-	*cookie = (u64)prandom_u32() | 1;
-#else
-	*cookie = (u64)get_random_u32() | 1;
-#endif
+	*cookie_ptr = (u64)get_random_u32() | 1;
 #endif
 	priv->phandle->remain_on_channel = MTRUE;
 	priv->phandle->remain_bss_index = priv->bss_index;
-	priv->phandle->cookie = *cookie;
+	priv->phandle->cookie = *cookie_ptr;
 #if CFG80211_VERSION_CODE < KERNEL_VERSION(3, 8, 0)
 	priv->phandle->channel_type = channel_type;
 #endif
@@ -8068,7 +8079,7 @@ woal_cfg80211_remain_on_channel(struct wiphy *wiphy, struct net_device *dev,
 #else
 		priv->wdev,
 #endif
-		*cookie, chan,
+		*cookie_ptr, chan,
 #if CFG80211_VERSION_CODE < KERNEL_VERSION(3, 8, 0)
 		channel_type,
 #endif
@@ -8211,8 +8222,8 @@ int woal_cfg80211_sched_scan_start(struct wiphy *wiphy, struct net_device *dev,
 		priv->scan_cfg.start_later = MTRUE;
 	for (i = 0; i < request->n_ssids; i++) {
 		ssid = &request->ssids[i];
-		moal_strncpy(priv->scan_cfg.ssid_list[index].ssid, ssid->ssid,
-			ssid->ssid_len);
+		memcpy(priv->scan_cfg.ssid_list[index].ssid, ssid->ssid, ssid->ssid_len);
+		priv->scan_cfg.ssid_list[index].ssid[ssid->ssid_len] = '\0';
 		if (ssid->ssid_len) {
 			priv->scan_cfg.ssid_list[index].max_len = 0;
 			index++;
@@ -8230,8 +8241,8 @@ int woal_cfg80211_sched_scan_start(struct wiphy *wiphy, struct net_device *dev,
 				break;
 		}
 		if (j == request->n_ssids) {
-			moal_strncpy(priv->scan_cfg.ssid_list[index].ssid,
-				match_ssid->ssid, match_ssid->ssid_len);
+			memcpy(priv->scan_cfg.ssid_list[i].ssid, ssid->ssid, ssid->ssid_len);
+			priv->scan_cfg.ssid_list[i].ssid[ssid->ssid_len] = '\0';
 			priv->scan_cfg.ssid_list[index].max_len =
 				match_ssid->ssid_len;
 			index++;
@@ -11561,7 +11572,11 @@ done:
  */
 static int woal_cfg80211_probe_client(struct wiphy *wiphy,
 				      struct net_device *dev, const u8 *peer,
+#if CFG80211_VERSION_CODE >= KERNEL_VERSION(7, 2, 0)
+				      u64 cookie)
+#else
 				      u64 *cookie)
+#endif
 {
 	return -1;
 }
@@ -12906,14 +12921,14 @@ void woal_dnld_sta_6e_psd_table(moal_private *priv, t_u8 *resp_buf,
 	/* Indoor Mode */
 	case AP_MODE_IND: {
 		/* Copy the initial Reg power string */
-		moal_strncpy(priv->phandle->mode_psd_string,
+		strscpy(priv->phandle->mode_psd_string,
 			"region_pwr_cfg_6G_PSD_",
 			strlen("region_pwr_cfg_6G_PSD_") + 1);
-		moal_strncpy(priv->phandle->pwr_offset_string,
+		strscpy(priv->phandle->pwr_offset_string,
 			"region_pwr_offset_cfg_6G_PSD_",
-			strlen("region_pwr_offset_cfg_6G_PSD_") + 1);
-		moal_strncpy(tmp, "subband_ru_power_cfg_6G_PSD_",
-			strlen("subband_ru_power_cfg_6G_PSD_") + 1);
+			sizeof(priv->phandle->pwr_offset_string));
+		strscpy(tmp, "subband_ru_power_cfg_6G_PSD_",
+			sizeof(tmp));
 		/* Prepare the 6E operation mode/psd based string */
 		switch (priv->phandle->dfs_region) {
 		case NXP_DFS_FCC: {
@@ -12957,14 +12972,14 @@ void woal_dnld_sta_6e_psd_table(moal_private *priv, t_u8 *resp_buf,
 	/* Standard Power Mode */
 	case AP_MODE_SP: {
 		/* Copy the initial Reg power string */
-		moal_strncpy(priv->phandle->mode_psd_string,
+		strscpy(priv->phandle->mode_psd_string,
 			"region_pwr_cfg_6G_PSD_",
 			strlen("region_pwr_cfg_6G_PSD_") + 1);
-		moal_strncpy(priv->phandle->pwr_offset_string,
+		strscpy(priv->phandle->pwr_offset_string,
 			"region_pwr_offset_cfg_6G_PSD_",
-			strlen("region_pwr_offset_cfg_6G_PSD_") + 1);
-		moal_strncpy(tmp, "subband_ru_power_cfg_6G_PSD_",
-			strlen("subband_ru_power_cfg_6G_PSD_") + 1);
+			sizeof(priv->phandle->pwr_offset_string));
+		strscpy(tmp, "subband_ru_power_cfg_6G_PSD_",
+			sizeof(tmp));
 		/* Prepare the 6E operation mode/psd based string */
 		switch (priv->phandle->dfs_region) {
 		case NXP_DFS_FCC: {
@@ -13008,14 +13023,14 @@ void woal_dnld_sta_6e_psd_table(moal_private *priv, t_u8 *resp_buf,
 	/* Very Low Power Mode */
 	case AP_MODE_VLP: {
 		/* Copy the initial Reg power string */
-		moal_strncpy(priv->phandle->mode_psd_string,
+		strscpy(priv->phandle->mode_psd_string,
 			"region_pwr_cfg_6G_PSD_",
 			strlen("region_pwr_cfg_6G_PSD_") + 1);
-		moal_strncpy(priv->phandle->pwr_offset_string,
+		strscpy(priv->phandle->pwr_offset_string,
 			"region_pwr_offset_cfg_6G_PSD_",
-			strlen("region_pwr_offset_cfg_6G_PSD_") + 1);
-		moal_strncpy(tmp, "subband_ru_power_cfg_6G_PSD_",
-			strlen("subband_ru_power_cfg_6G_PSD_") + 1);
+			sizeof(priv->phandle->pwr_offset_string));
+		strscpy(tmp, "subband_ru_power_cfg_6G_PSD_",
+			sizeof(tmp));
 		/* Prepare the 6E operation mode/psd based string */
 		switch (priv->phandle->dfs_region) {
 		case NXP_DFS_FCC: {
@@ -13083,8 +13098,8 @@ void woal_dnld_sta_6e_psd_table(moal_private *priv, t_u8 *resp_buf,
 	       sizeof(priv->phandle->pwr_offset_string));
 
 	/* Download the ex-AP mode specific PSD RU table */
-	moal_strncpy(priv->phandle->ru_string, tmp,
-		sizeof(priv->phandle->ru_string) - 1);
+	strscpy(priv->phandle->ru_string, tmp,
+		sizeof(priv->phandle->ru_string));
 	if (MLAN_STATUS_SUCCESS !=
 	    woal_dnld_ru_power_table(priv, country_code, MOAL_NO_WAIT)) {
 		PRINTM(MERROR, "Failed to get RU power table\n");
@@ -13120,10 +13135,10 @@ mlan_status woal_dnld_default_6e_psd_table(moal_private *priv)
 	       sizeof(priv->phandle->pwr_offset_string));
 	memset(priv->phandle->ru_string, 0, sizeof(priv->phandle->ru_string));
 	/* Copy the initial Reg power string */
-	moal_strncpy(priv->phandle->mode_psd_string, "region_pwr_cfg_6G",
-		strlen("region_pwr_cfg_6G") + 1);
-	moal_strncpy(priv->phandle->pwr_offset_string, "region_pwr_offset_cfg_6G",
-		strlen("region_pwr_offset_cfg_6G") + 1);
+	strscpy(priv->phandle->mode_psd_string, "region_pwr_cfg_6G",
+		sizeof(priv->phandle->mode_psd_string));
+	strscpy(priv->phandle->pwr_offset_string, "region_pwr_offset_cfg_6G",
+		sizeof(priv->phandle->pwr_offset_string));
 
 	PRINTM(MMSG, "Opmode string = %s\n", priv->phandle->mode_psd_string);
 
@@ -13145,8 +13160,8 @@ mlan_status woal_dnld_default_6e_psd_table(moal_private *priv)
 	}
 	memset(priv->phandle->pwr_offset_string, 0,
 	       sizeof(priv->phandle->pwr_offset_string));
-	moal_strncpy(priv->phandle->ru_string, "subband_ru_power_cfg_6G",
-		strlen("subband_ru_power_cfg_6G") + 1);
+	strscpy(priv->phandle->ru_string, "subband_ru_power_cfg_6G",
+		sizeof(priv->phandle->ru_string));
 
 	if (MLAN_STATUS_SUCCESS !=
 	    woal_dnld_ru_power_table(priv, country_code, MOAL_NO_WAIT)) {

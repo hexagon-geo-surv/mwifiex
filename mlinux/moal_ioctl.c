@@ -2378,22 +2378,15 @@ mlan_status woal_request_get_fw_info(moal_private *priv, t_u8 wait_option,
 				&info->param.fw_info.fw_ver,
 				sizeof(info->param.fw_info.fw_ver),
 				sizeof(priv->phandle->fw_release_number));
-		moal_strncpy(priv->phandle->fw_ver_milestone,
+		strscpy(priv->phandle->fw_ver_milestone,
 			info->param.fw_info.fw_ver_milestone,
-			sizeof(priv->phandle->fw_ver_milestone) - 1);
-		priv->phandle->fw_ver_milestone
-			[sizeof(priv->phandle->fw_ver_milestone) - 1] = '\0';
-		moal_strncpy(priv->phandle->fw_ver_buildtype,
+			sizeof(priv->phandle->fw_ver_milestone));
+		strscpy(priv->phandle->fw_ver_buildtype,
 			info->param.fw_info.fw_ver_buildtype,
-			sizeof(priv->phandle->fw_ver_buildtype) - 1);
-		priv->phandle->fw_ver_buildtype
-			[sizeof(priv->phandle->fw_ver_buildtype) - 1] = '\0';
-		moal_strncpy(priv->phandle->fw_ver_data,
+			sizeof(priv->phandle->fw_ver_buildtype));
+		strscpy(priv->phandle->fw_ver_data,
 			info->param.fw_info.fw_ver_data,
-			sizeof(priv->phandle->fw_ver_data) - 1);
-		priv->phandle
-			->fw_ver_data[sizeof(priv->phandle->fw_ver_data) - 1] =
-			'\0';
+			sizeof(priv->phandle->fw_ver_data));
 		priv->phandle->fw_hotfix_version =
 			info->param.fw_info.hotfix_version;
 		priv->phandle->fw_ecsa_enable = info->param.fw_info.ecsa_enable;
@@ -3408,6 +3401,7 @@ done:
 #endif /* STA_SUPPORT && UAP_SUPPORT */
 
 #if LINUX_VERSION_CODE >= KERNEL_VERSION(3, 1, 0)
+#if IS_ENABLED(CONFIG_IPV6)
 /**
  *  @brief Enable IPv6 Router Advertisement offload
  *
@@ -3475,6 +3469,7 @@ done:
 	LEAVE();
 	return ret;
 }
+#endif
 #endif
 
 static mlan_status woal_set_wake_on_mdns(moal_handle *handle, t_u8 enable)
@@ -3565,6 +3560,7 @@ done:
 #define IPV6_HEADER_TYPE "\x86\xdd"
 #define TYPE_NS "\x87"
 #if LINUX_VERSION_CODE >= KERNEL_VERSION(3, 1, 0)
+#if IS_ENABLED(CONFIG_IPV6)
 /**
  *  @brief Enable IPv6 Neighbor Solicitation offload
  *
@@ -3651,6 +3647,7 @@ done:
 	LEAVE();
 	return ret;
 }
+#endif
 #endif
 
 /**
@@ -6491,8 +6488,8 @@ mlan_status woal_set_bg_scan(moal_private *priv, char *buf, int length)
 			}
 			if (ssid_len &&
 			    (num_ssid < (MRVDRV_MAX_SSID_LIST_LENGTH - 1))) {
-				moal_strncpy(priv->scan_cfg.ssid_list[num_ssid].ssid,
-					ptr + 2, ssid_len);
+				memcpy(priv->scan_cfg.ssid_list[num_ssid].ssid, ptr + 2, ssid_len);
+				priv->scan_cfg.ssid_list[num_ssid].ssid[ssid_len] = '\0';
 				priv->scan_cfg.ssid_list[num_ssid].max_len = 0;
 				PRINTM(MIOCTL, "BG scan: ssid=%s\n",
 				       priv->scan_cfg.ssid_list[num_ssid].ssid);
@@ -6603,8 +6600,8 @@ void woal_config_bgscan_and_rssi(moal_private *priv, t_u8 set_rssi)
 		return;
 	}
 	memset(&priv->scan_cfg, 0, sizeof(priv->scan_cfg));
-	moal_strncpy(priv->scan_cfg.ssid_list[0].ssid, bss_info.ssid.ssid,
-		bss_info.ssid.ssid_len);
+	memcpy(priv->scan_cfg.ssid_list[0].ssid, bss_info.ssid.ssid,
+	       MIN(bss_info.ssid.ssid_len, MLAN_MAX_SSID_LENGTH));
 	priv->scan_cfg.ssid_list[0].max_len = 0;
 
 	priv->scan_cfg.report_condition =
@@ -7182,8 +7179,8 @@ int woal_set_combo_scan(moal_private *priv, char *buf, int length)
 			}
 			if (ssid_len &&
 			    (num_ssid < (MRVDRV_MAX_SSID_LIST_LENGTH - 1))) {
-				moal_strncpy(scan_cfg->ssid_list[num_ssid].ssid,
-					ptr + 2, ssid_len);
+				memcpy(scan_cfg->ssid_list[num_ssid].ssid, ptr + 2, ssid_len);
+				scan_cfg->ssid_list[num_ssid].ssid[ssid_len] = '\0';
 				scan_cfg->ssid_list[num_ssid].max_len = 0;
 				PRINTM(MIOCTL, "Combo scan: ssid=%s\n",
 				       scan_cfg->ssid_list[num_ssid].ssid);
@@ -9573,8 +9570,7 @@ static int parse_set_debug_temperature(const char *s, size_t len,
 		goto done;
 	}
 
-	moal_strncpy(string, s + prefix_len, MAX_THERMAL_SIMULATION_LEN - 1);
-	string[MAX_THERMAL_SIMULATION_LEN - 1] = '\0';
+	strscpy(string, s + prefix_len, MAX_THERMAL_SIMULATION_LEN);
 
 	temp = strstrip(string);
 

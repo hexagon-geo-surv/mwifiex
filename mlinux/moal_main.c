@@ -3265,9 +3265,8 @@ static t_u32 woal_process_init_cfg(moal_handle *handle, const t_u8 *data,
 			else
 				intf_e = NULL;
 			if (intf_s != NULL && intf_e != NULL) {
-				moal_strncpy(bss_mac_addr, intf_e + 1,
-					MAX_MAC_ADDR_LEN - 1);
-				bss_mac_addr[MAX_MAC_ADDR_LEN - 1] = '\0';
+				strscpy(bss_mac_addr, intf_e + 1,
+					MAX_MAC_ADDR_LEN);
 				if ((intf_e - intf_s) > MAX_PARAM_LEN) {
 					PRINTM(MERROR,
 					       "Too long interface name %d\n",
@@ -3281,8 +3280,7 @@ static t_u32 woal_process_init_cfg(moal_handle *handle, const t_u8 *data,
 					       __LINE__);
 					goto done;
 				}
-				moal_strncpy(bss_mac_name, intf_s + 1, j);
-				bss_mac_name[j] = '\0';
+				strscpy(bss_mac_name, intf_s + 1, j + 1);
 				for (i = 0; i < handle->priv_num; i++) {
 					if (!handle->priv[i])
 						continue;
@@ -3362,8 +3360,7 @@ static t_u32 woal_process_init_cfg(moal_handle *handle, const t_u8 *data,
 				intf_e = NULL;
 			if (intf_s != NULL && intf_e != NULL) {
 				/* Copy type */
-				moal_strncpy(type, intf_s + 1, 1);
-				type[1] = '\0';
+				strscpy(type, intf_s + 1, 2);
 			} else {
 				PRINTM(MERROR, "Wrong config file format %d\n",
 				       __LINE__);
@@ -3386,8 +3383,7 @@ static t_u32 woal_process_init_cfg(moal_handle *handle, const t_u8 *data,
 					goto done;
 				}
 				/* Copy offset */
-				moal_strncpy(offset, intf_s, j);
-				offset[j] = '\0';
+				strscpy(offset, intf_s, j + 1);
 			} else {
 				PRINTM(MERROR, "Wrong config file format %d\n",
 				       __LINE__);
@@ -3469,7 +3465,7 @@ static mlan_status woal_process_hostcmd_cfg(moal_private *priv, t_u8 *data,
 		goto done;
 	}
 	ptr = buf;
-	moal_strncpy(ptr, CMD_STR, CMD_BUF_LEN);
+	strscpy(ptr, CMD_STR, CMD_BUF_LEN);
 	ptr = buf + strlen(CMD_STR) + sizeof(t_u32);
 	while ((pos - data) < size) {
 		temp = pos;
@@ -6676,7 +6672,7 @@ moal_private *woal_add_interface(moal_handle *handle, t_u8 bss_index,
 		}
 	}
 #if CFG80211_VERSION_CODE >= KERNEL_VERSION(3, 12, 0)
-	moal_strncpy(csa_str, "CSA", sizeof(csa_str));
+	strscpy(csa_str, "CSA", sizeof(csa_str));
 	strncat(csa_str, name, sizeof(csa_str) - 4);
 	priv->csa_workqueue = alloc_workqueue(
 		csa_str, WQ_HIGHPRI | WQ_MEM_RECLAIM | WQ_UNBOUND, 1);
@@ -11917,7 +11913,7 @@ t_void woal_store_firmware_dump(moal_handle *phandle, mlan_event *pmevent)
 					     sizeof(path_name));
 #else
 			memset(path_name, 0, sizeof(path_name));
-			moal_strncpy(path_name, "/data", sizeof(path_name));
+			strscpy(path_name, "/data", sizeof(path_name));
 #endif
 			PRINTM(MMSG, "Firmware Dump directory name is %s\n",
 			       path_name);
@@ -13342,7 +13338,7 @@ mlan_status woal_request_country_power_table(moal_private *priv, char *country,
 	/* file_path should be Null terminated */
 	if (fw_name) {
 		/* file_path[] needs to be reset to 0 before here */
-		moal_strncpy(file_path, fw_name, sizeof(file_path) - 1);
+		strscpy(file_path, fw_name, sizeof(file_path));
 		last_slash = strrchr(file_path, '/');
 		if (last_slash)
 			memset(last_slash + 1, 0,
@@ -13357,8 +13353,8 @@ mlan_status woal_request_country_power_table(moal_private *priv, char *country,
 
 	if ((strlen(file_path) + strlen(country_name)) <
 	    (sizeof(file_path) - 1))
-		moal_strncpy(file_path + strlen(file_path), country_name,
-			sizeof(file_path) - strlen(file_path) - 1);
+		strscpy(file_path + strlen(file_path), country_name,
+			sizeof(file_path) - strlen(file_path));
 	else {
 		PRINTM(MERROR,
 		       "file path buffer too small, fail to dnld power table\n");
@@ -13400,10 +13396,9 @@ mlan_status woal_request_country_power_table(moal_private *priv, char *country,
 				memset(file_path, 0, sizeof(file_path));
 			if ((strlen(file_path) + strlen(country_name)) <
 			    (sizeof(file_path) - 1))
-				moal_strncpy(file_path + strlen(file_path),
+				strscpy(file_path + strlen(file_path),
 					country_name,
-					sizeof(file_path) - strlen(file_path) -
-						1);
+					sizeof(file_path) - strlen(file_path));
 			else {
 				PRINTM(MERROR,
 				       "file path buffer too small, fail to dnld power table\n");
@@ -13457,9 +13452,9 @@ mlan_status woal_dnld_tx_pwr_offset_table(moal_private *priv, char *country,
 		/* Download the 2G mac2 power offset tables */
 		memset(handle->pwr_offset_string, 0,
 		       sizeof(handle->pwr_offset_string));
-		moal_strncpy(handle->pwr_offset_string,
+		strscpy(handle->pwr_offset_string,
 			"region_pwr_offset_cfg_mac2_2G",
-			strlen("region_pwr_offset_cfg_mac2_2G") + 1);
+			sizeof(handle->pwr_offset_string));
 		if (MLAN_STATUS_SUCCESS !=
 		    woal_request_country_power_table(priv, country,
 						     MOAL_IOCTL_WAIT, 0)) {
@@ -13472,8 +13467,8 @@ mlan_status woal_dnld_tx_pwr_offset_table(moal_private *priv, char *country,
 		/* Download the 2G power offset tables */
 		memset(handle->pwr_offset_string, 0,
 		       sizeof(handle->pwr_offset_string));
-		moal_strncpy(handle->pwr_offset_string, "region_pwr_offset_cfg_2G",
-			strlen("region_pwr_offset_cfg_2G") + 1);
+		strscpy(handle->pwr_offset_string, "region_pwr_offset_cfg_2G",
+			sizeof(handle->pwr_offset_string));
 		if (MLAN_STATUS_SUCCESS !=
 		    woal_request_country_power_table(priv, country,
 						     MOAL_IOCTL_WAIT, 0)) {
@@ -13485,8 +13480,8 @@ mlan_status woal_dnld_tx_pwr_offset_table(moal_private *priv, char *country,
 		/* Download the 5G power offset tables */
 		memset(handle->pwr_offset_string, 0,
 		       sizeof(handle->pwr_offset_string));
-		moal_strncpy(handle->pwr_offset_string, "region_pwr_offset_cfg_5G",
-			strlen("region_pwr_offset_cfg_5G") + 1);
+		strscpy(handle->pwr_offset_string, "region_pwr_offset_cfg_5G",
+			sizeof(handle->pwr_offset_string));
 		if (MLAN_STATUS_SUCCESS !=
 		    woal_request_country_power_table(priv, country,
 						     MOAL_IOCTL_WAIT, 0)) {
@@ -13499,8 +13494,8 @@ mlan_status woal_dnld_tx_pwr_offset_table(moal_private *priv, char *country,
 		/* Download the 6G power offset tables */
 		memset(handle->pwr_offset_string, 0,
 		       sizeof(handle->pwr_offset_string));
-		moal_strncpy(handle->pwr_offset_string, "region_pwr_offset_cfg_6G",
-			strlen("region_pwr_offset_cfg_6G") + 1);
+		strscpy(handle->pwr_offset_string, "region_pwr_offset_cfg_6G",
+			sizeof(handle->pwr_offset_string));
 		if (MLAN_STATUS_SUCCESS !=
 		    woal_request_country_power_table(priv, country,
 						     MOAL_IOCTL_WAIT, 0)) {
@@ -13534,8 +13529,7 @@ mlan_status woal_dnld_ru_power_table(moal_private *priv, char *country,
 		LEAVE();
 		return ret;
 	}
-	moal_strncpy(tmp, priv->phandle->ru_string, sizeof(tmp) - 1);
-	tmp[sizeof(tmp) - 1] = '\0';
+	strscpy(tmp, priv->phandle->ru_string, sizeof(tmp));
 
 	if (priv->phandle->country_code[0] != 0 &&
 	    priv->phandle->country_code[1] != 0) {
